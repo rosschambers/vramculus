@@ -6,11 +6,12 @@ import {
   parseSetup,
   presets,
 } from "@/lib/core";
-import type { InstanceConfig, Setup } from "@/lib/core";
+import type { HardwareTier, InstanceConfig, Setup } from "@/lib/core";
 
 type SetupStore = {
   setup: Setup;
   setBudget: (mib: number) => void;
+  setHardwareTier: (tier: HardwareTier) => void;
   addInstance: () => void;
   removeInstance: (index: number) => void;
   updateInstance: (index: number, patch: Partial<InstanceConfig>) => void;
@@ -52,6 +53,8 @@ export const useSetup = create<SetupStore>((set) => ({
   setup: defaultSetup(),
 
   setBudget: (mib) => set((s) => ({ setup: { ...s.setup, budgetMiB: mib } })),
+
+  setHardwareTier: (tier) => set((s) => ({ setup: { ...s.setup, hardwareTier: tier } })),
 
   addInstance: () =>
     set((s) => ({

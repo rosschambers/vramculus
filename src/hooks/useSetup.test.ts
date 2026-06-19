@@ -16,6 +16,11 @@ describe("useSetup store", () => {
     expect(useSetup.getState().setup.budgetMiB).toBe(48000);
   });
 
+  it("sets the hardware tier", () => {
+    useSetup.getState().setHardwareTier("consumer-gpu");
+    expect(useSetup.getState().setup.hardwareTier).toBe("consumer-gpu");
+  });
+
   it("adds and removes instances", () => {
     const before = useSetup.getState().setup.instances.length;
     useSetup.getState().addInstance();

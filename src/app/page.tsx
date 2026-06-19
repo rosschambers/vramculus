@@ -17,6 +17,7 @@ import { WarningList } from "@/components/calculator/WarningList";
 import { FlagOutput } from "@/components/calculator/FlagOutput";
 import { InstanceCard } from "@/components/calculator/InstanceCard";
 import { ShareImportControls } from "@/components/calculator/ShareImportControls";
+import { HardwareTierSelect } from "@/components/calculator/HardwareTierSelect";
 
 export default function Home() {
   const { setup, setBudget, addInstance, removeInstance, updateInstance, loadPreset } = useSetup();
@@ -53,6 +54,8 @@ export default function Home() {
             />
             <span className="text-[12px] text-dim">MiB</span>
           </div>
+
+          <HardwareTierSelect />
 
           <div className="mb-4 flex flex-wrap gap-1.5">
             {presetNames.map((name) => (
