@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Frame Memory Playground</title>
+<style>
+  :root {
+    --bg:#0e1116; --panel:#161b22; --panel2:#1c232d; --border:#2d333b;
+    --text:#e6edf3; --dim:#8b949e; --accent:#58a6ff; --good:#3fb950;
+    --warn:#d29922; --bad:#f85149; --mono:'SF Mono',ui-monospace,Menlo,Consolas,monospace;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; font-size:14px; }
+  header { padding:16px 22px; border-bottom:1px solid var(--border); }
+  header h1 { margin:0; font-size:17px; font-weight:600; }
+  header p { margin:4px 0 0; color:var(--dim); font-size:12.5px; }
+  .wrap { display:grid; grid-template-columns:minmax(360px,420px) 1fr; gap:0; min-height:calc(100vh - 64px); }
+  .controls { padding:18px 22px; border-right:1px solid var(--border); overflow-y:auto; }
+  .preview { padding:22px; }
+  .budget-row { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+  .budget-row label { color:var(--dim); font-size:12px; }
+  input[type=number] { background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    border-radius:6px; padding:5px 8px; width:80px; font-family:var(--mono); font-size:13px; }
+  .presets { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:18px; }
+  .presets button { background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    border-radius:6px; padding:6px 10px; font-size:12px; cursor:pointer; }
+  .presets button:hover { border-color:var(--accent); color:var(--accent); }
+  .inst { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:12px 14px; margin-bottom:12px; }
+  .inst.off { opacity:.5; }
+  .inst-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .inst-head .name { font-weight:600; font-size:13.5px; }
+  .inst-head .mem { font-family:var(--mono); font-size:12.5px; color:var(--accent); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+  .field { display:flex; flex-direction:column; gap:3px; }
+  .field label { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:.04em; }
+  select, .field input { background:var(--panel2); border:1px solid var(--border); color:var(--text);
+    border-radius:6px; padding:5px 7px; font-size:12.5px; font-family:var(--mono); }
+  .field.full { grid-column:1/3; }
+  .chk { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--dim); }
+  .chk input { accent-color:var(--accent); }
+  /* preview */
+  .bar { height:54px; border-radius:8px; overflow:hidden; display:flex; border:1px solid var(--border);
+    background:var(--panel); margin-bottom:8px; }
+  .seg { height:100%; position:relative; transition:width .15s; min-width:0; }
+  .scale { display:flex; justify-content:space-between; color:var(--dim); font-size:11px; font-family:var(--mono); margin-bottom:18px; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:20px; }
+  .legend .item { display:flex; align-items:center; gap:6px; font-size:12px; }
+  .legend .sw { width:12px; height:12px; border-radius:3px; }
+  .summary { font-family:var(--mono); font-size:13px; }
+  .summary .big { font-size:22px; font-weight:700; }
+  .summary .over { color:var(--bad); }
+  .summary .ok { color:var(--good); }
+  table { width:100%; border-collapse:collapse; margin-top:16px; font-size:12.5px; }
+  th,td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--border); }
+  th { color:var(--dim); font-weight:500; font-size:11px; text-transform:uppercase; }
+  td.num { font-family:var(--mono); text-align:right; }
+  .note { color:var(--dim); font-size:11.5px; margin-top:14px; line-height:1.5; }
+  .output { margin-top:20px; }
+  .output h3 { font-size:12px; color:var(--dim); text-transform:uppercase; margin:0 0 8px; }
+  .out-box { position:relative; }
+  pre { background:#0a0d12; border:1px solid var(--border); border-radius:8px; padding:14px;
+    font-family:var(--mono); font-size:12px; overflow-x:auto; margin:0; white-space:pre-wrap; }
+  .copy { position:absolute; top:8px; right:8px; background:var(--panel2); border:1px solid var(--border);
+    color:var(--text); border-radius:6px; padding:4px 10px; font-size:11px; cursor:pointer; }
+  .copy:hover { border-color:var(--accent); }
+  .warnbox { background:rgba(248,81,73,.1); border:1px solid var(--bad); border-radius:8px; padding:10px 12px;
+    color:var(--bad); font-size:12.5px; margin-bottom:16px; display:none; }
+  .warnbox.show { display:block; }
+  .rm { background:none; border:1px solid var(--border); color:var(--dim); border-radius:5px; cursor:pointer; font-size:11px; padding:2px 7px; margin-left:8px; }
+  .rm:hover { border-color:var(--bad); color:var(--bad); }
+  .addbtn { width:100%; background:var(--panel2); border:1px dashed var(--border); color:var(--accent); border-radius:8px; padding:10px; cursor:pointer; font-size:13px; margin-top:4px; }
+  .addbtn:hover { border-color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Frame Memory Playground</h1>
+  <p>Tune the agentic model and the other instances; watch the unified-memory budget. Weights are real file sizes; KV+compute is calibrated to a measured anchor (Gemma 26B 8×256K q4_0 ≈ 12.8 GB KV+compute) — treat KV as an estimate.</p>
+</header>
+<div class="wrap">
+  <div class="controls">
+    <div class="budget-row">
+      <label>GPU budget (GTT)</label>
+      <input type="number" id="budget" value="115200" step="1024"> <span style="color:var(--dim);font-size:12px">MiB</span>
+    </div>
+    <div class="presets" id="presets"></div>
+    <div id="instances"></div>
+  </div>
+  <div class="preview">
+    <div class="warnbox" id="warnbox"></div>
+    <div class="bar" id="bar"></div>
+    <div class="scale"><span>0</span><span id="scaleMid"></span><span id="scaleMax"></span></div>
+    <div class="legend" id="legend"></div>
+    <div class="summary" id="summary"></div>
+    <table id="breakdown">
+      <thead><tr><th>Instance</th><th>Model</th><th class="num">Weights</th><th class="num">mmproj</th><th class="num">KV+compute</th><th class="num">Total</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="note" id="note"></div>
+    <div class="output">
+      <h3>llama-server flags for the agentic instance</h3>
+      <div class="out-box">
+        <button class="copy" id="copyBtn">Copy</button>
+        <pre id="output"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+// ---- model catalogue: real weight sizes (MiB) by quant, mmproj, kvRate (MiB/token at f16) ----
+const MODELS = {
+  "Gemma 4 26B-A4B (MoE, SWA)": { quants:{ "Q4_K_XL":14000 }, mmproj:1297, kvRate:0.0184, base:2200, vision:true },
+  "Gemma 4 12B (SWA)":          { quants:{ "Q8_0":12000,"Q6_K":9100,"Q5_K_M":8000,"Q4_K_M":7000,"Q3_K_M":5700,"Q2_K":4500 }, mmproj:168, kvRate:0.0184, base:1600, vision:true },
+  "Qwen3.6-35B-A3B (MoE)":      { quants:{ "Q4_K_M":20000 }, mmproj:858, kvRate:0.030, base:2000, vision:true },
+  "Qwen3.6-27B (dense)":        { quants:{ "Q8_0":29000,"Q6_K":22400,"Q5_K":19500,"Q4_K":16800,"Q3_K":13500,"Q2_K":10900 }, mmproj:885, kvRate:0.025, base:2500, vision:true },
+  "Qwen3.6-40B Deckard (dense, creative)": { quants:{ "IQ2_M":14780,"IQ3_M":18380,"IQ4_XS":22080,"Q4_K_S":22800,"Q4_K_M":24250,"Q5_K_S":27370,"Q5_K_M":28200,"Q6_K":32390,"Q8_0":42850 }, mmproj:930, kvRate:0.025, base:3200, vision:true },
+  "openwebui-title 270M":       { quants:{ "Q8_0":280 }, mmproj:0, kvRate:0.004, base:120, vision:false },
+  "Qwen3-Embedding 4B":         { quants:{ "Q4_K_M":2400 }, mmproj:0, kvRate:0.008, base:300, vision:false },
+};
+const KVQ = { "f16":1.0, "q8_0":0.55, "q4_0":0.28 };
+const COLORS = ["#58a6ff","#3fb950","#d29922","#bc8cff","#f778ba","#39c5cf","#ff7b72","#a5d6ff"];
+
+let instances = [];
+const DEFAULTS = () => ([
+  { name:"agentic (8081)",   model:"Gemma 4 26B-A4B (MoE, SWA)", quant:"Q4_K_XL", slots:8, ctx:262144, kv:"q4_0", vision:true,  cache:false, on:true },
+  { name:"one-shot (8083)",  model:"Gemma 4 12B (SWA)",          quant:"Q4_K_M",  slots:4, ctx:32768,  kv:"q4_0", vision:true,  cache:true,  on:true },
+  { name:"titles (8082)",    model:"openwebui-title 270M",       quant:"Q8_0",    slots:2, ctx:4096,   kv:"f16",  vision:false, cache:true,  on:true },
+  { name:"embeddings (8084)",model:"Qwen3-Embedding 4B",         quant:"Q4_K_M",  slots:4, ctx:2048,   kv:"f16",  vision:false, cache:true,  on:true },
+]);
+
+const PRESETS = {
+  "Current frame": () => DEFAULTS(),
+  "Agentic 8×256K": () => { const d=DEFAULTS(); d[0].slots=8; d[0].ctx=262144; d[0].kv="q4_0"; d[0].cache=false; return d; },
+  "Agentic 6×256K": () => { const d=DEFAULTS(); d[0].slots=6; d[0].ctx=262144; d[0].kv="q4_0"; d[0].cache=true; return d; },
+  "Agentic 8×256K f16 KV": () => { const d=DEFAULTS(); d[0].slots=8; d[0].ctx=262144; d[0].kv="f16"; return d; },
+  "Big dense Qwen 27B Q8": () => { const d=DEFAULTS(); d[0].model="Qwen3.6-27B (dense)"; d[0].quant="Q8_0"; d[0].slots=8; d[0].ctx=262144; d[0].kv="f16"; return d; },
+  "+ Creative 40B alongside": () => { const d=DEFAULTS(); d.push({ name:"creative (40B)", model:"Qwen3.6-40B Deckard (dense, creative)", quant:"Q5_K_M", slots:2, ctx:65536, kv:"q4_0", vision:true, cache:true, on:true }); return d; },
+};
+
+function instMem(it){
+  if(!it.on) return {w:0,mm:0,kvc:0,total:0};
+  const m = MODELS[it.model];
+  const w = m.quants[it.quant] ?? Object.values(m.quants)[0];
+  const mm = (it.vision && m.vision) ? m.mmproj : 0;
+  const totalTokens = it.slots * it.ctx;
+  const kv = m.kvRate * totalTokens * (KVQ[it.kv] ?? 1);
+  const compute = m.base + (it.cache ? 0 : 0); // prompt cache lives in RAM, not modeled in GTT
+  const kvc = kv + compute;
+  return { w, mm, kvc, total: w+mm+kvc };
+}
+
+function render(){
+  const budget = +document.getElementById('budget').value || 115200;
+  let total=0; const rows=[];
+  instances.forEach((it,i)=>{ const m=instMem(it); total+=m.total; rows.push({it,m,c:COLORS[i%COLORS.length]}); });
+  const free = budget - total;
+  // bar (scale to budget, but allow overflow shown in red)
+  const scaleMax = Math.max(budget, total)*1.0;
+  const bar = document.getElementById('bar'); bar.innerHTML='';
+  rows.forEach(r=>{ if(r.m.total<=0) return; const s=document.createElement('div'); s.className='seg';
+    s.style.width=(r.m.total/scaleMax*100)+'%'; s.style.background=r.c; s.title=`${r.it.name}: ${(r.m.total/1024).toFixed(1)} GB`; bar.appendChild(s); });
+  if(free>0){ const s=document.createElement('div'); s.className='seg'; s.style.width=(free/scaleMax*100)+'%';
+    s.style.background='var(--panel)'; s.title=`free: ${(free/1024).toFixed(1)} GB`; bar.appendChild(s); }
+  // budget marker handled by scale
+  document.getElementById('scaleMax').textContent = (scaleMax/1024).toFixed(0)+' GB';
+  document.getElementById('scaleMid').textContent = 'budget '+(budget/1024).toFixed(0)+' GB';
+  // legend
+  const lg = document.getElementById('legend'); lg.innerHTML='';
+  rows.forEach(r=>{ if(!r.it.on) return; const d=document.createElement('div'); d.className='item';
+    d.innerHTML=`<span class="sw" style="background:${r.c}"></span>${r.it.name} <span style="color:var(--dim)">${(r.m.total/1024).toFixed(1)}GB</span>`; lg.appendChild(d); });
+  // summary
+  const sum=document.getElementById('summary');
+  const usedGB=(total/1024).toFixed(1), freeGB=(free/1024).toFixed(1), budGB=(budget/1024).toFixed(1);
+  sum.innerHTML = `<span class="big ${free<0?'over':'ok'}">${usedGB} GB</span> used of ${budGB} GB &nbsp;·&nbsp; <span class="${free<0?'over':'ok'}">${free<0?('OVER by '+(-freeGB)+' GB'):(freeGB+' GB free')}</span>`;
+  // warnbox
+  const wb=document.getElementById('warnbox'); const ag=instances[0];
+  let warn=[];
+  if(free<0) warn_push(warn=warn||[],'Over budget — this will fail to load (auto-fit aborts).');
+  if(ag&&ag.on&&ag.slots>=8&&ag.ctx>=262144&&ag.cache) warn_push(warn,'8×256K with prompt cache ON crashed on the 2nd tool request in testing. Use --cache-ram 0 (uncheck "prompt cache") or drop to 6 slots.');
+  if(ag&&ag.on&&ag.kv==='f16'&&ag.ctx>=262144&&ag.slots>=6) warn_push(warn,'f16 KV at 256K tends to OOM — q4_0 KV is recommended for long context.');
+  function warn_push(a,t){a.push(t);} 
+  wb.className='warnbox'+(warn&&warn.length?' show':''); wb.innerHTML=(warn||[]).map(w=>'⚠ '+w).join('<br>');
+  // table
+  const tb=document.querySelector('#breakdown tbody'); tb.innerHTML='';
+  rows.forEach(r=>{ const tr=document.createElement('tr'); if(!r.it.on) tr.style.opacity='.4';
+    tr.innerHTML=`<td>${r.it.name}</td><td>${r.it.on?r.it.model.split(' (')[0]+' '+r.it.quant:'(off)'}</td>
+      <td class="num">${(r.m.w/1024).toFixed(1)}</td><td class="num">${(r.m.mm/1024).toFixed(2)}</td>
+      <td class="num">${(r.m.kvc/1024).toFixed(1)}</td><td class="num">${(r.m.total/1024).toFixed(1)}</td>`; tb.appendChild(tr); });
+  document.getElementById('note').innerHTML = `Values in GB. KV+compute is estimated (KV ∝ slots×context×kv-type, calibrated to a measured anchor; Gemma uses sliding-window attention so its real KV grows sub-linearly at very long context). Prompt cache uses host RAM (8 GB cap), not GTT, so it isn't in this budget — but it's the thing that crashes at 8×256K.`;
+  updateOutput();
+}
+
+function updateOutput(){
+  const ag = instances[0]; const o=document.getElementById('output');
+  if(!ag||!ag.on){ o.textContent='(agentic instance off)'; return; }
+  const m=MODELS[ag.model];
+  const flags=[
+    `--parallel ${ag.slots}`,
+    `--ctx-size ${ag.slots*ag.ctx}   # ${ag.slots} × ${(ag.ctx/1024)}K per slot`,
+  ];
+  if(ag.kv!=='f16') flags.push(`--cache-type-k ${ag.kv} --cache-type-v ${ag.kv}`);
+  if(m.vision&&ag.vision) flags.push(`--mmproj <model>-mmproj.gguf`);
+  if(!ag.cache) flags.push(`--cache-ram 0   # disable prompt cache (needed for 8×256K stability)`);
+  flags.push(`--jinja --temp 1.0 --top-k 64 --top-p 0.95 --min-p 0.0`);
+  flags.push(`--chat-template-kwargs {"enable_thinking":true}`);
+  const mem=instMem(ag);
+  o.textContent = `# ${ag.model} ${ag.quant}  (~${(mem.total/1024).toFixed(1)} GB)\n`+
+    `llama-server --model <gguf> \\\n  `+flags.join(' \\\n  ');
+}
+
+function buildControls(){
+  const root=document.getElementById('instances'); root.innerHTML='';
+  instances.forEach((it,i)=>{
+    const m=MODELS[it.model]; const mem=instMem(it);
+    const div=document.createElement('div'); div.className='inst'+(it.on?'':' off');
+    const quantOpts=Object.keys(m.quants).map(q=>`<option ${q===it.quant?'selected':''}>${q}</option>`).join('');
+    const modelOpts=Object.keys(MODELS).map(n=>`<option ${n===it.model?'selected':''}>${n}</option>`).join('');
+    div.innerHTML=`
+      <div class="inst-head">
+        <span class="name"><label class="chk"><input type="checkbox" data-i="${i}" data-k="on" ${it.on?'checked':''}> ${it.name}</label></span>
+        <span><span class="mem">${(mem.total/1024).toFixed(1)} GB</span><button class="rm" data-rm="${i}" title="remove instance">✕</button></span>
+      </div>
+      <div class="grid">
+        <div class="field full"><label>Model</label><select data-i="${i}" data-k="model">${modelOpts}</select></div>
+        <div class="field"><label>Quant</label><select data-i="${i}" data-k="quant">${quantOpts}</select></div>
+        <div class="field"><label>KV cache type</label><select data-i="${i}" data-k="kv">
+          <option ${it.kv==='f16'?'selected':''}>f16</option><option ${it.kv==='q8_0'?'selected':''}>q8_0</option><option ${it.kv==='q4_0'?'selected':''}>q4_0</option></select></div>
+        <div class="field"><label>Slots (parallel)</label><input type="number" min="1" max="16" data-i="${i}" data-k="slots" value="${it.slots}"></div>
+        <div class="field"><label>Context / slot</label><select data-i="${i}" data-k="ctx">
+          ${[2048,4096,8192,16384,32768,65536,131072,262144].map(c=>`<option value="${c}" ${c===it.ctx?'selected':''}>${c>=1024?(c/1024)+'K':c}</option>`).join('')}</select></div>
+        <div class="field"><label class="chk"><input type="checkbox" data-i="${i}" data-k="vision" ${it.vision?'checked':''} ${m.vision?'':'disabled'}> vision (mmproj)</label></div>
+        <div class="field"><label class="chk"><input type="checkbox" data-i="${i}" data-k="cache" ${it.cache?'checked':''}> prompt cache</label></div>
+      </div>`;
+    root.appendChild(div);
+  });
+  root.querySelectorAll('select,input').forEach(el=>{
+    el.addEventListener('input',e=>{
+      const i=+e.target.dataset.i, k=e.target.dataset.k; if(i===undefined||k===undefined) return;
+      let v = e.target.type==='checkbox'?e.target.checked : (e.target.type==='number'?+e.target.value : (isNaN(+e.target.value)?e.target.value:e.target.value));
+      if(k==='slots') v=+e.target.value;
+      if(k==='ctx') v=+e.target.value;
+      instances[i][k]=v;
+      if(k==='model'){ const nm=MODELS[v]; if(!nm.quants[instances[i].quant]) instances[i].quant=Object.keys(nm.quants)[0]; if(!nm.vision) instances[i].vision=false; buildControls(); }
+      render();
+    });
+  });
+  root.querySelectorAll('.rm').forEach(b=>b.addEventListener('click',e=>{ instances.splice(+e.currentTarget.dataset.rm,1); buildControls(); render(); }));
+  const add=document.createElement('button'); add.className='addbtn'; add.textContent='+ Add instance';
+  add.onclick=()=>{ const fm=Object.keys(MODELS)[0]; instances.push({name:'instance '+(instances.length+1),model:fm,quant:Object.keys(MODELS[fm].quants)[0],slots:1,ctx:8192,kv:'q4_0',vision:false,cache:true,on:true}); buildControls(); render(); };
+  root.appendChild(add);
+}
+
+function loadPreset(name){ instances=PRESETS[name](); buildControls(); render(); }
+
+document.getElementById('budget').addEventListener('input',render);
+const pr=document.getElementById('presets');
+Object.keys(PRESETS).forEach(n=>{ const b=document.createElement('button'); b.textContent=n; b.onclick=()=>loadPreset(n); pr.appendChild(b); });
+document.getElementById('copyBtn').onclick=()=>{ navigator.clipboard.writeText(document.getElementById('output').textContent).then(()=>{ const b=document.getElementById('copyBtn'); b.textContent='Copied!'; setTimeout(()=>b.textContent='Copy',1200); }); };
+
+loadPreset("Current frame");
+</script>
+</body>
+</html>
