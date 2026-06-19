@@ -27,8 +27,8 @@ Evidence: the entire build-out of the "frame" inference host — picking a 27B t
 
 - **Not a benchmark/speed oracle (v1).** We may show a rough tok/s estimate, but we are not promising accurate throughput across backends/hardware — too many variables. *(P2.)*
 - **Not a model registry/downloader.** We link out to Hugging Face; we don't host, download, or proxy weights. *(Scope + legal.)*
-- **Not auto-detecting the user's hardware.** v1 is manual entry / presets; no client probing of the user's GPU. *(Complexity; privacy.)*
-- **Not a config deployer.** We output flags/snippets to copy; we don't SSH into or mutate anyone's machine. *(Scope; safety.)*
+- **Not auto-detecting the user's hardware (v1).** v1 is manual entry / presets; no client probing of the user's GPU. *(Complexity; privacy.)* — *opt-in, system-aware estimation is planned as **R26** for a later version.*
+- **Not a config deployer (v1).** We output flags/snippets to copy; we don't SSH into or mutate anyone's machine. *(Scope; safety.)* — *safety-gated live read + apply to your own llama.cpp is planned as **R27** for a later version.*
 - **Not multi-GPU tensor-parallel modeling (v1).** Single memory pool only; TP/PP splitting is a later concern. *(Complexity.)*
 
 ## 4. User Stories
@@ -95,6 +95,9 @@ Evidence: the entire build-out of the "frame" inference host — picking a 27B t
 - **R17 — KV-cache calculator from real model metadata** (parse GGUF/config: layers, kv-heads, head-dim, sliding-window) for exact KV instead of per-arch coefficients.
 - **R18 — "Auto-fit" suggestions:** given a budget + a target model, recommend the largest quant / context / slots that fits.
 - **R24 — Deployment-snippet export:** Extend the whole-setup export (R20) to also emit a `docker-compose` and/or systemd/nix snippet for the full multi-instance setup, so the plan can be turned into a reproducible deployment artifact.
+- **R25 — Hugging Face auto-import:** Pull model metadata directly from Hugging Face — the quant list, *real* file sizes per quant, and architecture details (params, layers, MoE active params, attention type) — to populate/extend the catalogue automatically instead of hand-curating it (supersedes and feeds R12/R17). Read-only metadata only; still **not** hosting, downloading, or proxying weights (the "not a downloader" non-goal stands). *As a user, I want to paste a HF repo URL and have its quants + sizes appear in the calculator so I don't hand-enter numbers.* *Acceptance: Given a valid HF GGUF repo, When imported, Then each quant appears with its true file size and the model gets an architecture tag driving its KV estimate.*
+- **R26 — System-aware speed estimation (+ optional hardware detection):** Refine the tok/s estimate (R14) using the user's *actual* system — memory bandwidth and compute class, either entered precisely or (opt-in) detected — instead of only a coarse hardware-tier coefficient (R21). This **revises the v1 "no hardware auto-detection" non-goal** for a later version. *As a user, I want a speed estimate tuned to my specific machine, not just a generic tier.* Still clearly labeled approximate.
+- **R27 — Live llama.cpp integration (read + apply):** Connect to a running `llama-server` / inference host to (a) **read** the current running configuration and reflect *actual* memory usage (calibrating the estimates against reality), and (b) optionally **apply** a planned configuration — update flags / restart instances — closing the loop from *plan → deployed*. This **revises the v1 "not a config deployer" non-goal**. Must be strongly safety-gated: opt-in, explicit per-action confirmation, scoped to instances the user owns, read-before-write, never silent. *As a user, I want to push my planned setup to my box (and have the tool verify it against what's actually running) instead of hand-copying flags and crashing on the second request.*
 
 ## 6. Success Metrics
 
@@ -128,6 +131,7 @@ Evidence: the entire build-out of the "frame" inference host — picking a 27B t
   - **Phase 1 (MVP, ship-able):** generalize off the "frame" defaults → generic presets; expand catalogue (R2/R12 seed); URL state (R10); warnings engine (R11); thinking/non-thinking toggle + flag emission (R23); JSON config export/import (R19) and whole-setup command export (R20); polish + a landing blurb; deploy static.
   - **Phase 2:** community catalogue JSON + PR flow; backend toggle (R13); active-params catalogue metadata (R22) and hardware tier selector (R21) as tok/s enablers; calibration test set.
   - **Phase 3:** tok/s estimate (R14, building on R21/R22), deployment-snippet export (R24), hardware DB (R15), GGUF-metadata KV (R17), auto-fit (R18).
+  - **Phase 4 (live + automated):** Hugging Face auto-import of models/quants/sizes (R25); system-aware / hardware-detected speed estimates (R26); live llama.cpp **read + safety-gated apply** (R27) — completing the *plan → verify-against-reality → deploy* loop. These turn vramculus from a calculator into a control surface, so each carries real safety/scope weight (mutating live systems, hardware probing) and ships last and deliberately.
 
 ---
 
