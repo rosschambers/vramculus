@@ -11,14 +11,36 @@ It accounts for the things that actually blow your budget and aren't obvious:
 
 ## Status
 
-Early prototype. The working single-file calculator lives in [`prototype/index.html`](prototype/index.html) — open it in a browser, or serve it:
+Migrating from a single-file prototype to a **Next.js full-stack TypeScript app**. The working prototype still lives in [`prototype/index.html`](prototype/index.html) — open it in a browser, or serve it:
 
 ```bash
 cd prototype && python3 -m http.server 8421
 # http://localhost:8421/
 ```
 
-The product plan is in [`specs/00-vramculus-mvp/prd.md`](specs/00-vramculus-mvp/prd.md).
+The product plan is in [`specs/00-vramculus-mvp/prd.md`](specs/00-vramculus-mvp/prd.md). The target architecture and build sequence are documented (see below).
+
+## Architecture
+
+One Next.js app. The memory-model engine (`src/lib/core`) is pure TypeScript shared by browser and server, so the offline calculator and any server feature never disagree. The browser runs the calculator entirely client-side; optional Node.js Route Handlers (`src/app/api/*`) add server-only features — Hugging Face metadata import, token-speed estimation, the llama.cpp bridge, and the community catalogue — backed by a filesystem cache. The calculator works with the backend down.
+
+| Document | Purpose |
+| --- | --- |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | System design, layering, the calculation engine, backend capabilities, deployment. |
+| [`docs/FRONTEND-STANDARDS.md`](docs/FRONTEND-STANDARDS.md) | React/Next.js conventions, state, styling. |
+| [`AGENTS.md`](AGENTS.md) | Rules for working in this repo. |
+| [`docs/plans/`](docs/plans/) | The build sequence (start with the foundation plan). |
+
+## Run with Docker
+
+> Activates once the Next.js app is scaffolded (see the foundation plan).
+
+```bash
+docker compose up
+# http://localhost:3000/
+```
+
+Single container (Next.js standalone) plus a named volume at `/data` for the metadata cache.
 
 ## What works today
 
