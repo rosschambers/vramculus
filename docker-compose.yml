@@ -1,0 +1,13 @@
+services:
+  web:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - CACHE_DIR=/data
+    volumes:
+      - vramculus-cache:/data
+    restart: unless-stopped
+
+volumes:
+  vramculus-cache:

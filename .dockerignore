@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.gitignore
+prototype
+docs
+specs
+README.md
+AGENTS.md
+*.log
+coverage
+.vscode
