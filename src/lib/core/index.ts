@@ -8,3 +8,4 @@ export * from "./presets";
 export * from "./estimate-tables";
 export * from "./estimate";
 export * from "./hf-parse";
+export * from "./hf-map";
