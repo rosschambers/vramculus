@@ -39,6 +39,11 @@ Evidence: the entire build-out of the "frame" inference host — picking a 27B t
 - **As a beginner**, I want plain-language warnings ("this OOMs", "f16 KV is the culprit, try q4_0"), so that I learn the levers instead of just seeing red.
 - **As a forum helper**, I want to copy a shareable link of a config, so that I can hand someone a working setup in a reply.
 - **As a llama.cpp user**, I want the output as ready-to-paste `llama-server` flags, so that I can run exactly what I modeled.
+- **As a self-hoster**, I want to export my whole planned setup (all instances + budget) as a file, so that I can version it in git, re-load it later, or share it as a gist — not just as a URL.
+- **As an ops-minded user**, I want to export the full set of `llama-server` commands for every instance at once (and optionally a docker-compose or systemd/nix snippet), so that I can stand up the whole box from the plan.
+- **As a returning user**, I want to paste or upload a previously exported JSON to restore my exact setup, so that I don't have to rebuild it by hand.
+- **As someone choosing between models**, I want a rough tokens-per-second estimate per instance based on its active params and my hardware tier, so that I can rule out configs that will be painfully slow before I download them — while understanding the number is directional only.
+- **As a reasoning-model user**, I want a per-instance toggle for whether the model runs with thinking enabled, so that the generated flags are correct and I'm warned about flag+tool-call combinations that are known to be unstable on some backends.
 - **(Edge) As a user who over-allocates**, I want the bar to clearly show *over budget* and by how much, so that I know it will fail, not just that it's "full".
 
 ## 5. Requirements
@@ -63,16 +68,33 @@ Evidence: the entire build-out of the "frame" inference host — picking a 27B t
 
 ### Nice-to-Have (P1)
 - **R10 — Shareable URL state:** Encode the whole config in the URL (hash) for share/restore.
-- **R11 — Warnings engine:** Flag known-bad combos (over budget; f16 KV at very long context → OOM; large context × many slots × prompt cache → instability) with the suggested fix.
+- **R11 — Warnings engine:** Flag known-bad combos (over budget; f16 KV at very long context → OOM; large context × many slots × prompt cache → instability; unstable thinking-flag + tool-call combinations per R23) with the suggested fix.
 - **R12 — Community model catalogue:** A JSON the community can PR to, with sizes + arch metadata; the app loads it.
 - **R13 — Backend awareness:** Toggle llama.cpp / vLLM / Ollama; adjust output snippet and a couple of memory assumptions.
+- **R19 — Config export/import (JSON):** Export the whole setup (all instances + budget + per-instance settings) to a canonical JSON config file, and import it back (paste or upload) to restore the exact setup. This is the file/persistence counterpart to the URL-shareable state (R10): R10 is for quick share/restore links, R19 is for files you can version in git, save, or attach as a gist. The JSON is the canonical, round-trippable representation.
+- **R20 — Whole-setup command export:** One-click export of the full set of `llama-server` commands for *every* instance at once (the multi-instance superset of the single-instance output in R8), as copyable text / a downloadable file.
+- **R21 — Hardware tier selector:** A per-setup (or per-instance) hardware-class picker — e.g. consumer GPU / unified-memory APU / datacenter GPU — that supplies the coefficient for the tok/s estimate (R14). Standalone P1 enabler; ships ahead of the estimate itself.
+- **R22 — Active-params catalogue metadata:** Extend the model catalogue (R2) with active-parameter counts (dense = all params; MoE = active params only), feeding both the architecture tag and the tok/s estimate (R14). P1 enabler; valuable as catalogue data even before R14 lands.
+- **R23 — Thinking / non-thinking toggle (per instance):** A per-instance toggle for whether a reasoning/thinking model runs with thinking enabled. Emits the correct output flags (e.g. llama.cpp `--reasoning on/off` or `--chat-template-kwargs {"enable_thinking":...}`, plus `--reasoning-budget`) in R8/R20 output, and feeds the warnings engine (R11) with known-unstable flag+tool-call combinations. May modestly increase the tok/s/latency picture (R14) since thinking adds output tokens.
+
+*Acceptance (R19):*
+- Given a multi-instance setup, When I export JSON and then import that same JSON into a fresh session, Then the restored budget and every instance's settings match exactly (round-trip).
+- Given a JSON exported by a compatible version, When I paste it into the import field, Then the setup loads without manual re-entry.
+
+*Acceptance (R20):*
+- Given N configured instances, When I click Export commands, Then I get N valid `llama-server` invocations, each reflecting that instance's slots, total ctx, KV type, mmproj, cache, and thinking settings.
+
+*Acceptance (R23):*
+- Given a thinking-capable model with the toggle on, When I view the output, Then the flags include the thinking-enabled form (e.g. `--chat-template-kwargs {"enable_thinking":true}` or `--reasoning on`) and any configured `--reasoning-budget`; with the toggle off, the thinking-disabled form is emitted instead.
+- Given the toggle on together with tool-calls on a backend with a known-unstable combination, When the breakdown renders, Then R11 surfaces a stability warning (real finding: `--reasoning on` + tool calls crashed Gemma 4 in a recent llama.cpp build; `--chat-template-kwargs enable_thinking:true` was stable) and suggests the stable form.
 
 ### Future Considerations (P2)
-- **R14 — Rough tok/s estimate** per instance (active params × a hardware tok/s coefficient), clearly labeled approximate.
+- **R14 — Rough tok/s estimate** per instance, driven by active params (dense = all params; MoE = active params only, from R22), quant, and a hardware-class coefficient (from the R21 tier selector). **Directional only** and clearly labeled approximate — throughput varies wildly by backend/hardware, so the number is a credibility risk and must never be presented as exact. Thinking-enabled instances (R23) skew effective latency upward (more output tokens).
 - **R15 — Hardware presets database** (GPUs + APUs with real usable-memory numbers).
 - **R16 — Multi-GPU / tensor-parallel** memory splitting.
 - **R17 — KV-cache calculator from real model metadata** (parse GGUF/config: layers, kv-heads, head-dim, sliding-window) for exact KV instead of per-arch coefficients.
 - **R18 — "Auto-fit" suggestions:** given a budget + a target model, recommend the largest quant / context / slots that fits.
+- **R24 — Deployment-snippet export:** Extend the whole-setup export (R20) to also emit a `docker-compose` and/or systemd/nix snippet for the full multi-instance setup, so the plan can be turned into a reproducible deployment artifact.
 
 ## 6. Success Metrics
 
@@ -80,6 +102,7 @@ Evidence: the entire build-out of the "frame" inference host — picking a 27B t
 - Reaches-verdict rate ≥ 80% of sessions (G1).
 - Share-link copy rate ≥ 15% of sessions (G4).
 - Output (flags) copy rate ≥ 30% of sessions.
+- Config export/import usage (JSON or command export) ≥ 10% of sessions — signals plans being persisted/deployed, not just glanced at (R19/R20).
 - Median time-to-first-verdict < 30 s.
 
 **Lagging (weeks–months):**
@@ -94,15 +117,17 @@ Evidence: the entire build-out of the "frame" inference host — picking a 27B t
 - **Catalogue maintenance (product):** Hand-curated vs community-PR'd vs scraped from HF? Start curated; design the JSON for PRs. *Non-blocking.*
 - **Hosting (you):** Cloudflare Pages / GitHub Pages / Vercel — static, so any. *Non-blocking.*
 - **Name/brand (you):** `vramculus` is the working name; "VRAM" is recognizable but the tool also covers unified memory — fine, or rebrand? *Non-blocking.*
-- **Speed estimates (product):** Worth the credibility risk in v1, or hold for P2? *Lean: hold.*
+- **Speed estimates (product):** Worth the credibility risk in v1, or hold for P2? *Lean: hold — but land the enablers (hardware tier selector R21, active-params metadata R22) at P1 so the estimate is a small step when we take it.*
+- **tok/s coefficients (eng):** Where do hardware-tier coefficients come from — hand-set per tier, or a small community-contributed table — and how do we keep the "directional only" framing honest as people inevitably treat the number as a benchmark? *Non-blocking; tied to R14.*
+- **Thinking-flag emission (eng):** Flag spelling for thinking-on/off diverges across backends and builds (`--reasoning on/off` vs `--chat-template-kwargs {"enable_thinking":...}`, `--reasoning-budget`), and some combos are unstable with tool calls. Encode this as catalogue/backend metadata vs hard-coded rules? *Non-blocking; tied to R23/R11/R13.*
 
 ## 8. Timeline Considerations
 - **No hard deadlines** (passion project).
 - **Suggested phasing:**
   - **Phase 0 (done):** working single-file prototype (this repo's `prototype/index.html`) — budget, instances, catalogue, breakdown, presets, copyable flags.
-  - **Phase 1 (MVP, ship-able):** generalize off the "frame" defaults → generic presets; expand catalogue (R2/R12 seed); URL state (R10); warnings engine (R11); polish + a landing blurb; deploy static.
-  - **Phase 2:** community catalogue JSON + PR flow; backend toggle (R13); calibration test set.
-  - **Phase 3:** tok/s estimate (R14), hardware DB (R15), GGUF-metadata KV (R17), auto-fit (R18).
+  - **Phase 1 (MVP, ship-able):** generalize off the "frame" defaults → generic presets; expand catalogue (R2/R12 seed); URL state (R10); warnings engine (R11); thinking/non-thinking toggle + flag emission (R23); JSON config export/import (R19) and whole-setup command export (R20); polish + a landing blurb; deploy static.
+  - **Phase 2:** community catalogue JSON + PR flow; backend toggle (R13); active-params catalogue metadata (R22) and hardware tier selector (R21) as tok/s enablers; calibration test set.
+  - **Phase 3:** tok/s estimate (R14, building on R21/R22), deployment-snippet export (R24), hardware DB (R15), GGUF-metadata KV (R17), auto-fit (R18).
 
 ---
 
