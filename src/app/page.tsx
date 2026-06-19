@@ -1,13 +1,113 @@
+"use client";
+
+import {
+  builtinCatalogue,
+  computeInstance,
+  computeSetup,
+  generateForBackend,
+  getModel,
+  presetNames,
+  warnings,
+} from "@/lib/core";
+import { useSetup } from "@/hooks/useSetup";
+import { BudgetBar } from "@/components/calculator/BudgetBar";
+import { Summary } from "@/components/calculator/Summary";
+import { Breakdown } from "@/components/calculator/Breakdown";
+import { WarningList } from "@/components/calculator/WarningList";
+import { FlagOutput } from "@/components/calculator/FlagOutput";
+import { InstanceCard } from "@/components/calculator/InstanceCard";
+
 export default function Home() {
+  const { setup, setBudget, addInstance, removeInstance, updateInstance, loadPreset } = useSetup();
+
+  // All numbers come from lib/core — never computed in this component.
+  const result = computeSetup(setup, builtinCatalogue);
+  const warningList = warnings(setup, builtinCatalogue);
+  const command = generateForBackend(setup, builtinCatalogue);
+
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <h1 className="text-lg font-semibold text-text">vramculus</h1>
-      <p className="mt-2 text-sm text-dim">
-        Will your local-LLM setup actually fit in memory? The calculator is
-        being rebuilt here. See{" "}
-        <code className="font-mono text-accent">prototype/index.html</code> for
-        the current working tool.
-      </p>
-    </main>
+    <div>
+      <header className="border-b border-border px-6 py-4">
+        <h1 className="text-[17px] font-semibold">vramculus</h1>
+        <p className="mt-1 text-[12.5px] text-dim">
+          Will your local-LLM setup fit in memory? Weights are exact file sizes; KV+compute is
+          calibrated to a measured anchor — treat it as an estimate.
+        </p>
+      </header>
+
+      <div className="grid min-h-[calc(100vh-72px)] grid-cols-1 lg:grid-cols-[minmax(360px,420px)_1fr]">
+        {/* Controls */}
+        <div className="overflow-y-auto border-border px-6 py-5 lg:border-r">
+          <div className="mb-3.5 flex items-center gap-2.5">
+            <label className="text-[12px] text-dim" htmlFor="budget">
+              Memory budget
+            </label>
+            <input
+              id="budget"
+              type="number"
+              step={1024}
+              value={setup.budgetMiB}
+              onChange={(e) => setBudget(Number(e.target.value) || 0)}
+              className="w-24 rounded-md border border-border bg-panel-2 px-2 py-1.5 font-mono text-[13px]"
+            />
+            <span className="text-[12px] text-dim">MiB</span>
+          </div>
+
+          <div className="mb-4 flex flex-wrap gap-1.5">
+            {presetNames.map((name) => (
+              <button
+                key={name}
+                type="button"
+                onClick={() => loadPreset(name)}
+                className="rounded-md border border-border bg-panel-2 px-2.5 py-1.5 text-[12px] hover:border-accent hover:text-accent"
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+
+          {setup.instances.map((instance, i) => {
+            const model = getModel(builtinCatalogue, instance.modelId);
+            const memory = computeInstance(instance, model);
+            return (
+              <InstanceCard
+                key={i}
+                instance={instance}
+                totalMiB={memory.total.value}
+                onChange={(patch) => updateInstance(i, patch)}
+                onRemove={() => removeInstance(i)}
+              />
+            );
+          })}
+
+          <button
+            type="button"
+            onClick={addInstance}
+            className="mt-1 w-full rounded-lg border border-dashed border-border bg-panel-2 p-2.5 text-[13px] text-accent hover:border-accent"
+          >
+            + Add instance
+          </button>
+        </div>
+
+        {/* Preview */}
+        <div className="px-6 py-5">
+          <WarningList warnings={warningList} />
+          <BudgetBar rows={result.rows} budgetMiB={setup.budgetMiB} usedMiB={result.usedMiB} />
+          <div className="mt-4">
+            <Summary
+              usedMiB={result.usedMiB}
+              freeMiB={result.freeMiB}
+              budgetMiB={setup.budgetMiB}
+              overBudget={result.overBudget}
+            />
+          </div>
+          <Breakdown rows={result.rows} />
+          <div className="mt-5">
+            <h3 className="mb-2 text-[12px] uppercase text-dim">llama-server commands</h3>
+            <FlagOutput command={command} />
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
