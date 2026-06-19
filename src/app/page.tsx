@@ -16,6 +16,7 @@ import { Breakdown } from "@/components/calculator/Breakdown";
 import { WarningList } from "@/components/calculator/WarningList";
 import { FlagOutput } from "@/components/calculator/FlagOutput";
 import { InstanceCard } from "@/components/calculator/InstanceCard";
+import { ShareImportControls } from "@/components/calculator/ShareImportControls";
 
 export default function Home() {
   const { setup, setBudget, addInstance, removeInstance, updateInstance, loadPreset } = useSetup();
@@ -65,6 +66,8 @@ export default function Home() {
               </button>
             ))}
           </div>
+
+          <ShareImportControls />
 
           {setup.instances.map((instance, i) => {
             const model = getModel(builtinCatalogue, instance.modelId);
