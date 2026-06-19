@@ -1,12 +1,11 @@
 import { create } from "zustand";
-import {
-  builtinCatalogue,
-  defaultSetup,
-  getModel,
-  parseSetup,
-  presets,
-} from "@/lib/core";
+import { defaultSetup, getModel, parseSetup, presets } from "@/lib/core";
 import type { HardwareTier, InstanceConfig, Setup } from "@/lib/core";
+import { useCatalogue } from "./useCatalogue";
+
+function catalogue() {
+  return useCatalogue.getState().catalogue;
+}
 
 type SetupStore = {
   setup: Setup;
@@ -21,7 +20,7 @@ type SetupStore = {
 };
 
 function newInstance(): InstanceConfig {
-  const model = builtinCatalogue[0];
+  const model = catalogue()[0];
   return {
     name: "instance",
     modelId: model.id,
@@ -40,7 +39,7 @@ function newInstance(): InstanceConfig {
 function reconcile(instance: InstanceConfig, patch: Partial<InstanceConfig>): InstanceConfig {
   const next = { ...instance, ...patch };
   if (patch.modelId && patch.modelId !== instance.modelId) {
-    const model = getModel(builtinCatalogue, patch.modelId);
+    const model = getModel(catalogue(), patch.modelId);
     if (model) {
       if (!model.quants[next.quant]) next.quant = Object.keys(model.quants)[0];
       if (!model.vision) next.vision = false;

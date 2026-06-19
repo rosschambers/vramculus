@@ -1,5 +1,4 @@
-import { builtinCatalogue, getModel } from "@/lib/core";
-import type { HardwareTier, InstanceConfig, KvType } from "@/lib/core";
+import type { Catalogue, HardwareTier, InstanceConfig, KvType, ModelEntry } from "@/lib/core";
 import { ctxLabel, gb } from "@/lib/client/format";
 import { SpeedEstimate } from "./SpeedEstimate";
 
@@ -8,6 +7,8 @@ const KV_OPTIONS: KvType[] = ["f16", "q8_0", "q4_0"];
 
 type Props = {
   instance: InstanceConfig;
+  model: ModelEntry | undefined;
+  catalogue: Catalogue;
   totalMiB: number;
   tier: HardwareTier;
   onChange: (patch: Partial<InstanceConfig>) => void;
@@ -18,8 +19,7 @@ const fieldClass =
   "rounded-md border border-border bg-panel-2 px-2 py-1.5 font-mono text-[12.5px] text-text";
 const labelClass = "text-[11px] uppercase tracking-wide text-dim";
 
-export function InstanceCard({ instance, totalMiB, tier, onChange, onRemove }: Props) {
-  const model = getModel(builtinCatalogue, instance.modelId);
+export function InstanceCard({ instance, model, catalogue, totalMiB, tier, onChange, onRemove }: Props) {
   const quants = model ? Object.keys(model.quants) : [];
 
   return (
@@ -56,7 +56,7 @@ export function InstanceCard({ instance, totalMiB, tier, onChange, onRemove }: P
             value={instance.modelId}
             onChange={(e) => onChange({ modelId: e.target.value })}
           >
-            {builtinCatalogue.map((m) => (
+            {catalogue.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.displayName}
               </option>

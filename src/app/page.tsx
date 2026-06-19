@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  builtinCatalogue,
   computeInstance,
   computeSetup,
   generateForBackend,
@@ -10,6 +9,7 @@ import {
   warnings,
 } from "@/lib/core";
 import { useSetup } from "@/hooks/useSetup";
+import { useCatalogue } from "@/hooks/useCatalogue";
 import { BudgetBar } from "@/components/calculator/BudgetBar";
 import { Summary } from "@/components/calculator/Summary";
 import { Breakdown } from "@/components/calculator/Breakdown";
@@ -19,14 +19,16 @@ import { InstanceCard } from "@/components/calculator/InstanceCard";
 import { ShareImportControls } from "@/components/calculator/ShareImportControls";
 import { HardwareTierSelect } from "@/components/calculator/HardwareTierSelect";
 import { DEFAULT_HARDWARE_TIER } from "@/lib/client/tier";
+import { HfImportDialog } from "@/components/catalogue/HfImportDialog";
 
 export default function Home() {
   const { setup, setBudget, addInstance, removeInstance, updateInstance, loadPreset } = useSetup();
+  const catalogue = useCatalogue((s) => s.catalogue);
 
   // All numbers come from lib/core — never computed in this component.
-  const result = computeSetup(setup, builtinCatalogue);
-  const warningList = warnings(setup, builtinCatalogue);
-  const command = generateForBackend(setup, builtinCatalogue);
+  const result = computeSetup(setup, catalogue);
+  const warningList = warnings(setup, catalogue);
+  const command = generateForBackend(setup, catalogue);
 
   return (
     <div>
@@ -72,14 +74,17 @@ export default function Home() {
           </div>
 
           <ShareImportControls />
+          <HfImportDialog />
 
           {setup.instances.map((instance, i) => {
-            const model = getModel(builtinCatalogue, instance.modelId);
+            const model = getModel(catalogue, instance.modelId);
             const memory = computeInstance(instance, model);
             return (
               <InstanceCard
                 key={i}
                 instance={instance}
+                model={model}
+                catalogue={catalogue}
                 totalMiB={memory.total.value}
                 tier={setup.hardwareTier ?? DEFAULT_HARDWARE_TIER}
                 onChange={(patch) => updateInstance(i, patch)}

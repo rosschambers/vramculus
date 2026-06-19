@@ -58,7 +58,10 @@ describe("fetchRepoEntry", () => {
 
   it("sends an auth header only when HF_TOKEN is set", async () => {
     process.env.HF_TOKEN = "secret";
-    const fn = vi.fn(async () => ({ status: 200, ok: true, json: async () => tree }) as unknown as Response);
+    const fn = vi.fn(
+      async (_url: string, _init?: RequestInit) =>
+        ({ status: 200, ok: true, json: async () => tree }) as unknown as Response,
+    );
     vi.stubGlobal("fetch", fn);
     await fetchRepoEntry("owner/name");
     const init = fn.mock.calls[0][1] as RequestInit;
