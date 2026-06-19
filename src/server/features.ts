@@ -11,7 +11,7 @@ export type ServerFeatures = {
 export function serverFeatures(): ServerFeatures {
   return {
     hfImport: false,
-    tokenEstimate: false,
+    tokenEstimate: true,
     llamaBridge: false,
   };
 }
