@@ -1,6 +1,7 @@
 import { builtinCatalogue, getModel } from "@/lib/core";
-import type { InstanceConfig, KvType } from "@/lib/core";
+import type { HardwareTier, InstanceConfig, KvType } from "@/lib/core";
 import { ctxLabel, gb } from "@/lib/client/format";
+import { SpeedEstimate } from "./SpeedEstimate";
 
 const CTX_OPTIONS = [2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144];
 const KV_OPTIONS: KvType[] = ["f16", "q8_0", "q4_0"];
@@ -8,6 +9,7 @@ const KV_OPTIONS: KvType[] = ["f16", "q8_0", "q4_0"];
 type Props = {
   instance: InstanceConfig;
   totalMiB: number;
+  tier: HardwareTier;
   onChange: (patch: Partial<InstanceConfig>) => void;
   onRemove: () => void;
 };
@@ -16,7 +18,7 @@ const fieldClass =
   "rounded-md border border-border bg-panel-2 px-2 py-1.5 font-mono text-[12.5px] text-text";
 const labelClass = "text-[11px] uppercase tracking-wide text-dim";
 
-export function InstanceCard({ instance, totalMiB, onChange, onRemove }: Props) {
+export function InstanceCard({ instance, totalMiB, tier, onChange, onRemove }: Props) {
   const model = getModel(builtinCatalogue, instance.modelId);
   const quants = model ? Object.keys(model.quants) : [];
 
@@ -33,6 +35,7 @@ export function InstanceCard({ instance, totalMiB, onChange, onRemove }: Props) 
           {instance.name}
         </label>
         <span className="flex items-center gap-2">
+          <SpeedEstimate model={model} quant={instance.quant} tier={tier} />
           <span className="font-mono text-[12.5px] text-accent">{gb(totalMiB)} GB</span>
           <button
             type="button"

@@ -18,6 +18,7 @@ import { FlagOutput } from "@/components/calculator/FlagOutput";
 import { InstanceCard } from "@/components/calculator/InstanceCard";
 import { ShareImportControls } from "@/components/calculator/ShareImportControls";
 import { HardwareTierSelect } from "@/components/calculator/HardwareTierSelect";
+import { DEFAULT_HARDWARE_TIER } from "@/lib/client/tier";
 
 export default function Home() {
   const { setup, setBudget, addInstance, removeInstance, updateInstance, loadPreset } = useSetup();
@@ -80,6 +81,7 @@ export default function Home() {
                 key={i}
                 instance={instance}
                 totalMiB={memory.total.value}
+                tier={setup.hardwareTier ?? DEFAULT_HARDWARE_TIER}
                 onChange={(patch) => updateInstance(i, patch)}
                 onRemove={() => removeInstance(i)}
               />
