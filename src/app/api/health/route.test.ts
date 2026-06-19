@@ -7,7 +7,7 @@ describe("GET /api/health", () => {
     const body = await response.json();
     expect(body.ok).toBe(true);
     expect(body.features).toEqual({
-      hfImport: false,
+      hfImport: true,
       tokenEstimate: true,
       llamaBridge: false,
     });
