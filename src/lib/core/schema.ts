@@ -46,6 +46,30 @@ export const setupSchema = z.object({
 
 export const catalogueSchema = z.array(modelEntrySchema);
 
+export const hfSearchSortSchema = z.enum(["downloads", "likes", "lastModified"]);
+
+export const hfSearchResultSchema = z.object({
+  id: z.string().min(1),
+  owner: z.string().min(1),
+  name: z.string().min(1),
+  downloads: z.number().int().min(0),
+  likes: z.number().int().min(0),
+  gguf: z.boolean(),
+  pipelineTag: z.string().nullable(),
+  lastModified: z.string().nullable(),
+  gated: z.boolean(),
+});
+
+export const hfSearchParamsSchema = z.object({
+  query: z.string().trim().min(1, "Enter a search query.").max(100),
+  sort: hfSearchSortSchema.catch("downloads"),
+  ggufOnly: z
+    .union([z.boolean(), z.enum(["true", "false"])])
+    .transform((value) => value === true || value === "true")
+    .catch(true),
+  limit: z.coerce.number().int().min(1).max(50).catch(20),
+});
+
 /** Validate untrusted input into a Setup. Never throws. */
 export function parseSetup(input: unknown): ParseResult<Setup> {
   const result = setupSchema.safeParse(input);
