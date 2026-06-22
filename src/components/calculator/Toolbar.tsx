@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { BudgetInput } from "./BudgetInput";
 import { HardwareTierSelect } from "./HardwareTierSelect";
 import { ShareImportControls } from "./ShareImportControls";
-import { HfImportDialog } from "@/components/catalogue/HfImportDialog";
+import { ModelBrowserDialog } from "@/components/catalogue/ModelBrowserDialog";
 
 export function Toolbar() {
   const loadPreset = useSetup((s) => s.loadPreset);
@@ -24,7 +24,7 @@ export function Toolbar() {
       </div>
       <div className="ml-auto flex flex-wrap items-center gap-3">
         <ShareImportControls />
-        <HfImportDialog />
+        <ModelBrowserDialog />
       </div>
     </div>
   );
