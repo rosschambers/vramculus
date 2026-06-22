@@ -37,10 +37,10 @@ One Next.js app. The memory-model engine (`src/lib/core`) is pure TypeScript sha
 
 ```bash
 docker compose up
-# http://localhost:3000/
+# http://localhost:8462/
 ```
 
-Single container (Next.js standalone) plus a named volume at `/data` for the metadata cache.
+Single container (Next.js standalone) plus a named volume at `/data` for the metadata cache. The app listens on port **8462** (dev and production).
 
 ## What works today
 

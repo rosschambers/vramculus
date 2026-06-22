@@ -2,7 +2,7 @@ services:
   web:
     build: .
     ports:
-      - "3000:3000"
+      - "8462:8462"
     environment:
       - CACHE_DIR=/data
     volumes:
