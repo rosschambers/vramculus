@@ -15,7 +15,7 @@ describe("offline mode (R9)", () => {
     render(<Home />);
     // The calculator still produces a verdict from lib/core.
     expect(screen.getByText(/used of/)).toBeInTheDocument();
-    // The default frame preset shows the llama-server command.
-    expect(screen.getByText(/llama-server commands/i)).toBeInTheDocument();
+    // The budget bar (always visible) renders from computed data.
+    expect(screen.getByRole("img")).toBeInTheDocument();
   });
 });

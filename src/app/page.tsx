@@ -1,39 +1,28 @@
 "use client";
 
-import {
-  computeInstance,
-  computeSetup,
-  generateForBackend,
-  getModel,
-  presetNames,
-  warnings,
-} from "@/lib/core";
+import { computeInstance, computeSetup, generateForBackend, getModel, warnings } from "@/lib/core";
 import { useSetup } from "@/hooks/useSetup";
 import { useCatalogue } from "@/hooks/useCatalogue";
-import { BudgetBar } from "@/components/calculator/BudgetBar";
-import { Summary } from "@/components/calculator/Summary";
-import { Breakdown } from "@/components/calculator/Breakdown";
-import { WarningList } from "@/components/calculator/WarningList";
-import { FlagOutput } from "@/components/calculator/FlagOutput";
+import { Button } from "@/components/ui/button";
 import { InstanceCard } from "@/components/calculator/InstanceCard";
-import { ShareImportControls } from "@/components/calculator/ShareImportControls";
-import { HardwareTierSelect } from "@/components/calculator/HardwareTierSelect";
+import { Toolbar } from "@/components/calculator/Toolbar";
+import { VerdictPanel } from "@/components/calculator/VerdictPanel";
+import { OutputTabs } from "@/components/calculator/OutputTabs";
 import { DEFAULT_HARDWARE_TIER } from "@/lib/client/tier";
-import { HfImportDialog } from "@/components/catalogue/HfImportDialog";
 
 export default function Home() {
-  const { setup, setBudget, addInstance, removeInstance, updateInstance, duplicateInstance, loadPreset } =
-    useSetup();
+  const { setup, addInstance, removeInstance, updateInstance, duplicateInstance } = useSetup();
   const catalogue = useCatalogue((s) => s.catalogue);
 
   // All numbers come from lib/core — never computed in this component.
   const result = computeSetup(setup, catalogue);
   const warningList = warnings(setup, catalogue);
   const command = generateForBackend(setup, catalogue);
+  const tier = setup.hardwareTier ?? DEFAULT_HARDWARE_TIER;
 
   return (
-    <div>
-      <header className="border-b border-border px-6 py-4">
+    <div className="flex flex-col">
+      <header className="px-6 py-4">
         <h1 className="text-[17px] font-semibold">vramculus</h1>
         <p className="mt-1 text-[12.5px] text-dim">
           Will your local-LLM setup fit in memory? Weights are exact file sizes; KV+compute is
@@ -41,42 +30,10 @@ export default function Home() {
         </p>
       </header>
 
-      <div className="grid min-h-[calc(100vh-72px)] grid-cols-1 lg:grid-cols-[minmax(360px,420px)_1fr]">
-        {/* Controls */}
-        <div className="overflow-y-auto border-border px-6 py-5 lg:border-r">
-          <div className="mb-3.5 flex items-center gap-2.5">
-            <label className="text-[12px] text-dim" htmlFor="budget">
-              Memory budget
-            </label>
-            <input
-              id="budget"
-              type="number"
-              step={1024}
-              value={setup.budgetMiB}
-              onChange={(e) => setBudget(Number(e.target.value) || 0)}
-              className="w-24 rounded-md border border-border bg-panel-2 px-2 py-1.5 font-mono text-[13px]"
-            />
-            <span className="text-[12px] text-dim">MiB</span>
-          </div>
+      <Toolbar />
 
-          <HardwareTierSelect />
-
-          <div className="mb-4 flex flex-wrap gap-1.5">
-            {presetNames.map((name) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => loadPreset(name)}
-                className="rounded-md border border-border bg-panel-2 px-2.5 py-1.5 text-[12px] hover:border-accent hover:text-accent"
-              >
-                {name}
-              </button>
-            ))}
-          </div>
-
-          <ShareImportControls />
-          <HfImportDialog />
-
+      <main className="grid grid-cols-1 gap-6 px-6 py-5 lg:grid-cols-[1fr_minmax(340px,400px)]">
+        <section className="flex flex-col gap-4">
           {setup.instances.map((instance, i) => {
             const model = getModel(catalogue, instance.modelId);
             const memory = computeInstance(instance, model);
@@ -87,7 +44,7 @@ export default function Home() {
                 model={model}
                 catalogue={catalogue}
                 totalMiB={memory.total.value}
-                tier={setup.hardwareTier ?? DEFAULT_HARDWARE_TIER}
+                tier={tier}
                 onChange={(patch) => updateInstance(i, patch)}
                 onRemove={() => removeInstance(i)}
                 onDuplicate={() => duplicateInstance(i)}
@@ -95,34 +52,27 @@ export default function Home() {
             );
           })}
 
-          <button
-            type="button"
+          <Button
+            variant="outline"
             onClick={addInstance}
-            className="mt-1 w-full rounded-lg border border-dashed border-border bg-panel-2 p-2.5 text-[13px] text-accent hover:border-accent"
+            className="w-full border-dashed text-accent"
           >
             + Add instance
-          </button>
-        </div>
+          </Button>
+        </section>
 
-        {/* Preview */}
-        <div className="px-6 py-5">
-          <WarningList warnings={warningList} />
-          <BudgetBar rows={result.rows} budgetMiB={setup.budgetMiB} usedMiB={result.usedMiB} />
-          <div className="mt-4">
-            <Summary
-              usedMiB={result.usedMiB}
-              freeMiB={result.freeMiB}
-              budgetMiB={setup.budgetMiB}
-              overBudget={result.overBudget}
-            />
-          </div>
-          <Breakdown rows={result.rows} />
-          <div className="mt-5">
-            <h3 className="mb-2 text-[12px] uppercase text-dim">llama-server commands</h3>
-            <FlagOutput command={command} />
-          </div>
-        </div>
-      </div>
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-4 lg:self-start">
+          <VerdictPanel
+            rows={result.rows}
+            usedMiB={result.usedMiB}
+            freeMiB={result.freeMiB}
+            budgetMiB={setup.budgetMiB}
+            overBudget={result.overBudget}
+            warnings={warningList}
+          />
+          <OutputTabs rows={result.rows} command={command} />
+        </aside>
+      </main>
     </div>
   );
 }
