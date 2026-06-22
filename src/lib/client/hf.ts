@@ -1,5 +1,6 @@
-import { modelEntrySchema } from "@/lib/core";
-import type { ModelEntry } from "@/lib/core";
+import { z } from "zod";
+import { hfSearchResultSchema, modelEntrySchema } from "@/lib/core";
+import type { HfSearchResult, HfSearchSort, ModelEntry } from "@/lib/core";
 
 const REPO_PATTERN = /^[\w.-]+\/[\w.-]+$/;
 
@@ -25,6 +26,34 @@ export async function importRepo(repo: string): Promise<ImportResult> {
     const parsed = modelEntrySchema.safeParse(body.entry);
     if (!parsed.success) return { ok: false, error: "Unexpected response from server." };
     return { ok: true, entry: parsed.data };
+  } catch {
+    return { ok: false, error: "Could not reach the backend." };
+  }
+}
+
+const resultsSchema = z.array(hfSearchResultSchema);
+
+export type SearchResponse =
+  | { ok: true; results: HfSearchResult[] }
+  | { ok: false; error: string };
+
+export async function searchModels(
+  query: string,
+  options: { sort?: HfSearchSort; ggufOnly?: boolean; limit?: number } = {},
+): Promise<SearchResponse> {
+  const params = new URLSearchParams({
+    query,
+    sort: options.sort ?? "downloads",
+    ggufOnly: String(options.ggufOnly ?? true),
+    limit: String(options.limit ?? 20),
+  });
+  try {
+    const response = await fetch(`/api/hf/search?${params.toString()}`);
+    const body = await response.json();
+    if (!response.ok) return { ok: false, error: body?.error ?? "Search failed." };
+    const parsed = resultsSchema.safeParse(body.results);
+    if (!parsed.success) return { ok: false, error: "Unexpected response from server." };
+    return { ok: true, results: parsed.data };
   } catch {
     return { ok: false, error: "Could not reach the backend." };
   }
