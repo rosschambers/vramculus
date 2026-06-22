@@ -1,9 +1,17 @@
-import type { Catalogue, HardwareTier, InstanceConfig, KvType, ModelEntry } from "@/lib/core";
-import { ctxLabel, gb } from "@/lib/client/format";
-import { SpeedEstimate } from "./SpeedEstimate";
+"use client";
 
-const CTX_OPTIONS = [2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144];
-const KV_OPTIONS: KvType[] = ["f16", "q8_0", "q4_0"];
+import { useId, useState } from "react";
+import { ChevronDown, Copy, X } from "lucide-react";
+import type { Catalogue, HardwareTier, InstanceConfig, ModelEntry } from "@/lib/core";
+import { gb } from "@/lib/client/format";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { SpeedEstimate } from "./SpeedEstimate";
+import { KvTypeToggle } from "./KvTypeToggle";
+import { SlotsSlider } from "./SlotsSlider";
+import { ContextSlider } from "./ContextSlider";
+import { InstanceToggle } from "./InstanceToggle";
 
 type Props = {
   instance: InstanceConfig;
@@ -13,136 +21,124 @@ type Props = {
   tier: HardwareTier;
   onChange: (patch: Partial<InstanceConfig>) => void;
   onRemove: () => void;
+  onDuplicate: () => void;
 };
 
-const fieldClass =
-  "rounded-md border border-border bg-panel-2 px-2 py-1.5 font-mono text-[12.5px] text-text";
+const selectClass =
+  "rounded-md border border-input bg-panel-2 px-2 py-1.5 font-mono text-[12.5px] text-text focus:outline-none focus:ring-2 focus:ring-ring";
 const labelClass = "text-[11px] uppercase tracking-wide text-dim";
 
-export function InstanceCard({ instance, model, catalogue, totalMiB, tier, onChange, onRemove }: Props) {
+export function InstanceCard({
+  instance,
+  model,
+  catalogue,
+  totalMiB,
+  tier,
+  onChange,
+  onRemove,
+  onDuplicate,
+}: Props) {
+  const [open, setOpen] = useState(true);
+  const baseId = useId();
   const quants = model ? Object.keys(model.quants) : [];
 
   return (
-    <div className={`mb-3 rounded-lg border border-border bg-panel p-3.5 ${instance.enabled ? "" : "opacity-50"}`}>
-      <div className="mb-2.5 flex items-center justify-between">
-        <label className="flex items-center gap-1.5 text-[13.5px] font-semibold">
-          <input
-            type="checkbox"
-            checked={instance.enabled}
-            onChange={(e) => onChange({ enabled: e.target.checked })}
-            aria-label={`${instance.name} enabled`}
-          />
-          {instance.name}
-        </label>
-        <span className="flex items-center gap-2">
-          <SpeedEstimate model={model} quant={instance.quant} tier={tier} />
-          <span className="font-mono text-[12.5px] text-accent">{gb(totalMiB)} GB</span>
-          <button
-            type="button"
-            onClick={onRemove}
-            title="remove instance"
-            className="rounded border border-border px-1.5 text-[11px] text-dim hover:border-bad hover:text-bad"
-          >
-            ✕
-          </button>
-        </span>
+    <Collapsible
+      open={open}
+      onOpenChange={setOpen}
+      className={`rounded-lg border border-border bg-panel ${instance.enabled ? "" : "opacity-50"}`}
+    >
+      <div className="flex items-center gap-2 p-3">
+        <Switch
+          checked={instance.enabled}
+          onCheckedChange={(enabled) => onChange({ enabled })}
+          aria-label={`${instance.name} enabled`}
+        />
+        <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{instance.name}</span>
+        <SpeedEstimate model={model} quant={instance.quant} tier={tier} />
+        <span className="font-mono text-[12.5px] text-accent">{gb(totalMiB)} GB</span>
+        <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="duplicate instance" onClick={onDuplicate}>
+          <Copy />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-7 w-7 hover:text-bad"
+          aria-label="remove instance"
+          onClick={onRemove}
+        >
+          <X />
+        </Button>
+        <CollapsibleTrigger asChild>
+          <Button variant="ghost" size="icon" className="h-7 w-7" aria-label="toggle details">
+            <ChevronDown className={open ? "rotate-180 transition-transform" : "transition-transform"} />
+          </Button>
+        </CollapsibleTrigger>
       </div>
 
-      <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-        <label className="col-span-2 flex flex-col gap-1">
-          <span className={labelClass}>Model</span>
-          <select
-            className={fieldClass}
-            value={instance.modelId}
-            onChange={(e) => onChange({ modelId: e.target.value })}
-          >
-            {catalogue.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.displayName}
-              </option>
-            ))}
-          </select>
-        </label>
+      <CollapsibleContent>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-3 border-t border-border p-3">
+          <label className="col-span-2 flex flex-col gap-1">
+            <span className={labelClass}>Model</span>
+            <select
+              className={selectClass}
+              value={instance.modelId}
+              onChange={(e) => onChange({ modelId: e.target.value })}
+            >
+              {catalogue.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.displayName}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <label className="flex flex-col gap-1">
-          <span className={labelClass}>Quant</span>
-          <select className={fieldClass} value={instance.quant} onChange={(e) => onChange({ quant: e.target.value })}>
-            {quants.map((q) => (
-              <option key={q} value={q}>
-                {q}
-              </option>
-            ))}
-          </select>
-        </label>
+          <label className="flex flex-col gap-1">
+            <span className={labelClass}>Quant</span>
+            <select
+              className={selectClass}
+              value={instance.quant}
+              onChange={(e) => onChange({ quant: e.target.value })}
+            >
+              {quants.map((q) => (
+                <option key={q} value={q}>
+                  {q}
+                </option>
+              ))}
+            </select>
+          </label>
 
-        <label className="flex flex-col gap-1">
-          <span className={labelClass}>KV cache type</span>
-          <select
-            className={fieldClass}
-            value={instance.kvType}
-            onChange={(e) => onChange({ kvType: e.target.value as KvType })}
-          >
-            {KV_OPTIONS.map((k) => (
-              <option key={k} value={k}>
-                {k}
-              </option>
-            ))}
-          </select>
-        </label>
+          <div className="flex flex-col gap-1">
+            <span className={labelClass}>KV cache type</span>
+            <KvTypeToggle value={instance.kvType} onChange={(kvType) => onChange({ kvType })} />
+          </div>
 
-        <label className="flex flex-col gap-1">
-          <span className={labelClass}>Slots (parallel)</span>
-          <input
-            type="number"
-            min={1}
-            max={16}
-            className={fieldClass}
-            value={instance.slots}
-            onChange={(e) => onChange({ slots: Number(e.target.value) })}
-          />
-        </label>
+          <SlotsSlider value={instance.slots} onChange={(slots) => onChange({ slots })} />
+          <ContextSlider value={instance.ctxPerSlot} onChange={(ctxPerSlot) => onChange({ ctxPerSlot })} />
 
-        <label className="flex flex-col gap-1">
-          <span className={labelClass}>Context / slot</span>
-          <select
-            className={fieldClass}
-            value={instance.ctxPerSlot}
-            onChange={(e) => onChange({ ctxPerSlot: Number(e.target.value) })}
-          >
-            {CTX_OPTIONS.map((c) => (
-              <option key={c} value={c}>
-                {ctxLabel(c)}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="flex items-center gap-1.5 text-[12px] text-dim">
-          <input
-            type="checkbox"
-            checked={instance.vision}
-            disabled={!model?.vision}
-            onChange={(e) => onChange({ vision: e.target.checked })}
-          />
-          vision (mmproj)
-        </label>
-        <label className="flex items-center gap-1.5 text-[12px] text-dim">
-          <input
-            type="checkbox"
-            checked={instance.promptCache}
-            onChange={(e) => onChange({ promptCache: e.target.checked })}
-          />
-          prompt cache
-        </label>
-        <label className="flex items-center gap-1.5 text-[12px] text-dim">
-          <input
-            type="checkbox"
-            checked={instance.thinking}
-            onChange={(e) => onChange({ thinking: e.target.checked })}
-          />
-          thinking
-        </label>
-      </div>
-    </div>
+          <div className="col-span-2 flex flex-wrap gap-x-5 gap-y-2 pt-1">
+            <InstanceToggle
+              id={`${baseId}-vision`}
+              label="vision"
+              checked={instance.vision}
+              disabled={!model?.vision}
+              onChange={(vision) => onChange({ vision })}
+            />
+            <InstanceToggle
+              id={`${baseId}-cache`}
+              label="prompt cache"
+              checked={instance.promptCache}
+              onChange={(promptCache) => onChange({ promptCache })}
+            />
+            <InstanceToggle
+              id={`${baseId}-thinking`}
+              label="thinking"
+              checked={instance.thinking}
+              onChange={(thinking) => onChange({ thinking })}
+            />
+          </div>
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
   );
 }

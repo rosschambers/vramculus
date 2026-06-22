@@ -22,7 +22,8 @@ import { DEFAULT_HARDWARE_TIER } from "@/lib/client/tier";
 import { HfImportDialog } from "@/components/catalogue/HfImportDialog";
 
 export default function Home() {
-  const { setup, setBudget, addInstance, removeInstance, updateInstance, loadPreset } = useSetup();
+  const { setup, setBudget, addInstance, removeInstance, updateInstance, duplicateInstance, loadPreset } =
+    useSetup();
   const catalogue = useCatalogue((s) => s.catalogue);
 
   // All numbers come from lib/core — never computed in this component.
@@ -89,6 +90,7 @@ export default function Home() {
                 tier={setup.hardwareTier ?? DEFAULT_HARDWARE_TIER}
                 onChange={(patch) => updateInstance(i, patch)}
                 onRemove={() => removeInstance(i)}
+                onDuplicate={() => duplicateInstance(i)}
               />
             );
           })}
