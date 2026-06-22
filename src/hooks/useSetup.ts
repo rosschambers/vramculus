@@ -12,6 +12,7 @@ type SetupStore = {
   setBudget: (mib: number) => void;
   setHardwareTier: (tier: HardwareTier) => void;
   addInstance: () => void;
+  duplicateInstance: (index: number) => void;
   removeInstance: (index: number) => void;
   updateInstance: (index: number, patch: Partial<InstanceConfig>) => void;
   loadPreset: (name: string) => void;
@@ -59,6 +60,16 @@ export const useSetup = create<SetupStore>((set) => ({
     set((s) => ({
       setup: { ...s.setup, instances: [...s.setup.instances, newInstance()] },
     })),
+
+  duplicateInstance: (index) =>
+    set((s) => {
+      const source = s.setup.instances[index];
+      if (!source) return s;
+      const copy: InstanceConfig = { ...source };
+      const instances = [...s.setup.instances];
+      instances.splice(index + 1, 0, copy);
+      return { setup: { ...s.setup, instances } };
+    }),
 
   removeInstance: (index) =>
     set((s) => ({

@@ -29,6 +29,22 @@ describe("useSetup store", () => {
     expect(useSetup.getState().setup.instances).toHaveLength(before);
   });
 
+  it("duplicates an instance right after the source", () => {
+    useSetup.getState().updateInstance(0, { name: "alpha" });
+    const before = useSetup.getState().setup.instances.length;
+    useSetup.getState().duplicateInstance(0);
+    const after = useSetup.getState().setup.instances;
+    expect(after).toHaveLength(before + 1);
+    expect(after[1].name).toBe("alpha");
+    expect(after[1]).not.toBe(after[0]);
+  });
+
+  it("duplicateInstance is a no-op for an out-of-range index", () => {
+    const len = useSetup.getState().setup.instances.length;
+    useSetup.getState().duplicateInstance(99);
+    expect(useSetup.getState().setup.instances).toHaveLength(len);
+  });
+
   it("resets incompatible quant and disables vision when the model changes", () => {
     // instance 0 starts as Gemma (vision, Q4_K_XL); switch to a non-vision model
     useSetup.getState().updateInstance(0, { modelId: "openwebui-title-270m" });
