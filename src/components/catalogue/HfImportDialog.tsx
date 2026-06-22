@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useCatalogue } from "@/hooks/useCatalogue";
 import { useServerFeatures } from "@/hooks/useServerFeatures";
 import { importRepo, normalizeRepo } from "@/lib/client/hf";
+import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export function HfImportDialog() {
   const addEntry = useCatalogue((s) => s.addEntry);
@@ -32,8 +34,8 @@ export function HfImportDialog() {
   }
 
   return (
-    <div className="mb-4">
-      <div className="flex gap-1.5">
+    <div>
+      <div className="flex items-center gap-1.5">
         <input
           type="text"
           value={value}
@@ -41,17 +43,26 @@ export function HfImportDialog() {
           placeholder="owner/model-GGUF"
           aria-label="Hugging Face repo"
           disabled={!hfImport}
-          className="flex-1 rounded-md border border-border bg-panel-2 px-2 py-1.5 font-mono text-[12px] disabled:opacity-50"
+          className="w-44 rounded-md border border-input bg-panel-2 px-2 py-1.5 font-mono text-[12px] focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50"
         />
-        <button
-          type="button"
-          onClick={submit}
-          disabled={!hfImport || busy}
-          title={hfImport ? "Import model metadata from Hugging Face" : "Available when the backend is running"}
-          className="rounded-md border border-border bg-panel-2 px-2.5 py-1.5 text-[12px] hover:border-accent hover:text-accent disabled:opacity-50 disabled:hover:border-border disabled:hover:text-text"
-        >
-          Import from HF
-        </button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span tabIndex={hfImport ? undefined : 0}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={submit}
+                disabled={!hfImport || busy}
+                title={hfImport ? "Import model metadata from Hugging Face" : undefined}
+              >
+                Import from HF
+              </Button>
+            </span>
+          </TooltipTrigger>
+          {!hfImport ? (
+            <TooltipContent>Available when the backend is running</TooltipContent>
+          ) : null}
+        </Tooltip>
       </div>
       {status ? <p className="mt-1.5 text-[11.5px] text-dim">{status}</p> : null}
     </div>

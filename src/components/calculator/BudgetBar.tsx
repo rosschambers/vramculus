@@ -23,7 +23,7 @@ export function BudgetBar({ rows, budgetMiB, usedMiB }: Props) {
           row.memory.total.value > 0 ? (
             <div
               key={i}
-              className="h-full transition-[width] duration-150"
+              className="h-full transition-[width] duration-150 motion-reduce:transition-none"
               style={{
                 width: `${(row.memory.total.value / scaleMax) * 100}%`,
                 background: instanceColor(i),

@@ -1,6 +1,7 @@
 import { estimateTokensPerSecond } from "@/lib/core";
 import type { HardwareTier, ModelEntry } from "@/lib/core";
 import { formatTokensPerSecond } from "@/lib/client/format";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 type Props = {
   model: ModelEntry | undefined;
@@ -17,11 +18,15 @@ export function SpeedEstimate({ model, quant, tier }: Props) {
   const { tokensPerSecond } = estimateTokensPerSecond(model, quant, tier);
 
   return (
-    <span
-      className="font-mono text-[11.5px] text-warn"
-      title="Rough estimate, not a benchmark — varies widely by backend and hardware."
-    >
-      ≈ {formatTokensPerSecond(tokensPerSecond)} tok/s
-    </span>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="cursor-help font-mono text-[11.5px] text-warn">
+          ≈ {formatTokensPerSecond(tokensPerSecond)} tok/s
+        </span>
+      </TooltipTrigger>
+      <TooltipContent>
+        Rough estimate, not a benchmark — varies widely by backend and hardware.
+      </TooltipContent>
+    </Tooltip>
   );
 }
