@@ -27,6 +27,7 @@ beforeEach(() => {
   useCatalogue.setState({ catalogue: builtinCatalogue });
   vi.mocked(useServerFeatures).mockReturnValue({
     hfImport: true,
+    hfSearch: true,
     tokenEstimate: true,
     llamaBridge: false,
   });
@@ -72,6 +73,7 @@ describe("HfImportDialog", () => {
   it("disables the control when the backend is unavailable", () => {
     vi.mocked(useServerFeatures).mockReturnValue({
       hfImport: false,
+      hfSearch: false,
       tokenEstimate: false,
       llamaBridge: false,
     });

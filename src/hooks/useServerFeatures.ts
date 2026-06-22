@@ -4,12 +4,14 @@ import { useEffect, useState } from "react";
 
 export type ServerFeatures = {
   hfImport: boolean;
+  hfSearch: boolean;
   tokenEstimate: boolean;
   llamaBridge: boolean;
 };
 
 const ALL_OFF: ServerFeatures = {
   hfImport: false,
+  hfSearch: false,
   tokenEstimate: false,
   llamaBridge: false,
 };

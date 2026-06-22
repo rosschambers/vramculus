@@ -8,6 +8,7 @@ describe("GET /api/health", () => {
     expect(body.ok).toBe(true);
     expect(body.features).toEqual({
       hfImport: true,
+      hfSearch: true,
       tokenEstimate: true,
       llamaBridge: false,
     });
