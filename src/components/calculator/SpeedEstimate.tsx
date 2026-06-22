@@ -1,15 +1,12 @@
 import { estimateTokensPerSecond } from "@/lib/core";
 import type { HardwareTier, ModelEntry } from "@/lib/core";
+import { formatTokensPerSecond } from "@/lib/client/format";
 
 type Props = {
   model: ModelEntry | undefined;
   quant: string;
   tier: HardwareTier;
 };
-
-function format(tps: number): string {
-  return tps >= 10 ? Math.round(tps).toString() : tps.toFixed(1);
-}
 
 /**
  * Per-instance directional tok/s, computed in core (works offline).
@@ -24,7 +21,7 @@ export function SpeedEstimate({ model, quant, tier }: Props) {
       className="font-mono text-[11.5px] text-warn"
       title="Rough estimate, not a benchmark — varies widely by backend and hardware."
     >
-      ≈ {format(tokensPerSecond)} tok/s
+      ≈ {formatTokensPerSecond(tokensPerSecond)} tok/s
     </span>
   );
 }

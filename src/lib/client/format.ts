@@ -11,3 +11,7 @@ export function gb2(mib: number): string {
 export function ctxLabel(tokens: number): string {
   return tokens >= 1024 ? `${tokens / 1024}K` : `${tokens}`;
 }
+
+export function formatTokensPerSecond(tps: number): string {
+  return tps >= 10 ? Math.round(tps).toString() : tps.toFixed(1);
+}
